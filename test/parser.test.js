@@ -9,12 +9,12 @@ test('Parser Module - Text Extraction', async (t) => {
   });
 
   await t.test('should parse PDF files successfully', async () => {
-    const text = await parseDocument('./resumes/resume_alice.pdf');
+    const text = await parseDocument('./resumes/peter_parker_resume.pdf');
     assert.ok(text.length > 50, 'Parsed PDF text should be non-empty');
   });
 
   await t.test('should parse DOCX files successfully', async () => {
-    const text = await parseDocument('./resumes/sample_resume.docx');
+    const text = await parseDocument('./resumes/zelda_fitzgerald_resume.docx');
     assert.ok(text.length > 5, 'Parsed DOCX text should be non-empty');
   });
 
