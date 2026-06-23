@@ -1,0 +1,11 @@
+Job Title: Senior Frontend Engineer
+Required Experience: 5+ years
+Location: Remote
+
+Key Requirements:
+We are looking for a Senior Frontend Developer with 5+ years of experience.
+The candidate must have deep expertise in building web interfaces using React and JavaScript.
+Familiarity with Node.js, Express, and building API integrations is a big plus.
+
+Skills Required:
+React, JavaScript, Node.js, HTML, CSS

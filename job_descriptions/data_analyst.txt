@@ -1,0 +1,10 @@
+Job Title: Data Analyst
+Required Experience: 2+ years
+
+Role Description:
+We are seeking an analyst with 2+ years of experience constructing dashboards.
+Must have experience writing SQL queries, modeling data in Excel, and presenting reports via Tableau.
+Python and Pandas skills are highly desirable.
+
+Skills Required:
+SQL, Excel, Tableau, Data Analysis, Python, Pandas

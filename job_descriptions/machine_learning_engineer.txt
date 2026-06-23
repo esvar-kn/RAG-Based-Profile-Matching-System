@@ -1,0 +1,9 @@
+Job Title: Machine Learning Specialist
+Required Experience: 3+ years
+
+Details:
+Seeking a researcher and engineer with 3+ years of experience constructing deep learning workflows in Python.
+Must be skilled in PyTorch, TensorFlow, and writing custom database queries in SQL.
+
+Skills Required:
+Python, PyTorch, TensorFlow, Machine Learning, SQL

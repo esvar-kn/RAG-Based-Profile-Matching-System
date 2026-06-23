@@ -1,0 +1,9 @@
+Job Title: Cloud DevOps Engineer
+Required Experience: 5+ years
+
+Overview:
+We need an infrastructure expert with 5+ years of experience managing AWS cloud servers and container frameworks.
+Must have experience writing Terraform configurations and managing Kubernetes/Docker deployments.
+
+Skills Required:
+AWS, Kubernetes, Docker, Terraform, Linux
