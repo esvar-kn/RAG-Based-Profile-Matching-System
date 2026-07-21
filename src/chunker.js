@@ -37,11 +37,14 @@ export function chunkResume(text) {
       continue;
     }
 
-    // Check if the line is a header (short line matching patterns)
+    // Check if the line is a header (short line matching patterns).
+    // Headings are commonly written with decorative trailing punctuation ("Skills:", "Education -"),
+    // so strip it before matching; the patterns themselves are strictly anchored.
+    const headingCandidate = trimmedLine.replace(/[\s:;.\-–—_*|]+$/, '');
     let matchedHeader = null;
-    if (trimmedLine.length < 40) {
+    if (headingCandidate.length > 0 && headingCandidate.length < 40) {
       for (const [key, pattern] of Object.entries(headerPatterns)) {
-        if (pattern.test(trimmedLine)) {
+        if (pattern.test(headingCandidate)) {
           matchedHeader = key;
           break;
         }
@@ -71,6 +74,13 @@ export function chunkResume(text) {
 
   for (const sec of sections) {
     const secText = sec.lines.join('\n');
+
+    // A section holding only blank lines carries no retrievable content; emitting it would
+    // add a header-only chunk that still gets embedded and can surface as an excerpt.
+    if (!secText.trim()) {
+      continue;
+    }
+
     if (secText.length <= MAX_CHUNK_LENGTH) {
       chunks.push({
         text: `[Section: ${sec.title}]\n${secText}`,

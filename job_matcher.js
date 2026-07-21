@@ -1,6 +1,9 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { matchJobDescription } from './src/engine.js';
+import { loadConfigOrExit } from './src/config.js';
+import { VectorStoreUnavailableError } from './src/database.js';
+import { log, writeResult } from './src/logger.js';
 
 /**
  * CLI interface for matching Job Descriptions against the indexed resumes.
@@ -18,11 +21,8 @@ async function runMatcher() {
   let jdPath = getArgValue(args, '--jd');
   let jdText = getArgValue(args, '--jd-text');
 
-  if (!process.env.GROQ_API_KEY) {
-    console.error('Error: GROQ_API_KEY environment variable is not defined.');
-    console.error('Please configure your .env file with your GROQ_API_KEY before running matching queries.');
-    process.exit(1);
-  }
+  loadConfigOrExit();
+
   const minExp = getArgValue(args, '--exp') || 0;
   const skillsStr = getArgValue(args, '--skills') || '';
   const topKVal = getArgValue(args, '--top-k') || 10;
@@ -39,19 +39,21 @@ async function runMatcher() {
     } else if (jdPath) {
       finalJdText = await fs.readFile(jdPath, 'utf-8');
     } else {
-      console.error('Error: You must provide a job description via either --jd <file_path> or --jd-text <raw_text>.');
+      log.error('You must provide a job description via either --jd <file_path> or --jd-text <raw_text>.');
       printHelp();
+      process.exitCode = 2;
       return;
     }
 
     if (!finalJdText.trim()) {
-      console.error('Error: The provided job description is empty.');
+      log.error('The provided job description is empty.');
+      process.exitCode = 2;
       return;
     }
 
-    console.log(`\nInitializing Job Matcher...`);
-    console.log(`Filters - Min Experience: ${minExp} yrs | Mandatory Skills: [${mandatorySkills.join(', ')}]`);
-    console.log(`Top-K Matches Limit: ${topK}\n`);
+    log.info('Initializing Job Matcher...');
+    log.info(`Filters - Min Experience: ${minExp} yrs | Mandatory Skills: [${mandatorySkills.join(', ')}]`);
+    log.info(`Top-K Matches Limit: ${topK}`);
 
     const filters = {
       minExperience: minExp,
@@ -67,15 +69,20 @@ async function runMatcher() {
       const absoluteOutputPath = path.resolve(outputPath);
       await fs.mkdir(path.dirname(absoluteOutputPath), { recursive: true });
       await fs.writeFile(absoluteOutputPath, jsonOutput, 'utf-8');
-      console.log(`Matches successfully written to file: ${absoluteOutputPath}`);
+      log.info(`Matches successfully written to file: ${absoluteOutputPath}`);
     } else {
-      console.log('--- FINAL MATCH RESULTS ---');
-      console.log(jsonOutput);
-      console.log('---------------------------');
+      // Bare JSON on stdout, so `> out.json` and `| jq` both work.
+      writeResult(jsonOutput);
     }
 
   } catch (error) {
-    console.error('Error running matcher CLI:', error.message);
+    // A non-zero exit code matters for scripting and CI.
+    if (error instanceof VectorStoreUnavailableError) {
+      log.error(error.message);
+    } else {
+      log.error(`Error running matcher CLI: ${error.message}`);
+    }
+    process.exitCode = 1;
   }
 }
 

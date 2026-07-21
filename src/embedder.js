@@ -1,3 +1,4 @@
+import { log } from './logger.js';
 import { pipeline } from '@xenova/transformers';
 
 // Singleton extractor pipeline instance to avoid reloading model weights
@@ -27,7 +28,7 @@ export async function getEmbeddings(textArray) {
     const output = await extractor(textArray, { pooling: 'mean', normalize: true });
     return output.tolist();
   } catch (error) {
-    console.error('Error generating BGE embeddings:', error.message);
+    log.error('Error generating BGE embeddings:', error.message);
     throw error;
   }
 }

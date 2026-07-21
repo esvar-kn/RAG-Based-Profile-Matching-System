@@ -5,15 +5,16 @@ import util from 'util';
 import fs from 'fs/promises';
 import path from 'path';
 import { matchJobDescription } from './src/engine.js';
+import { VectorStoreUnavailableError } from './src/database.js';
+import { loadConfigOrExit } from './src/config.js';
 
 const execPromise = util.promisify(exec);
 
+// This is an interactive console, so its menus and results are the user interface and
+// legitimately belong on stdout via console.log. Non-interactive entrypoints
+// (resume_rag.js, job_matcher.js) log to stderr instead so their output stays pipeable.
 async function runInteractiveCLI() {
-  if (!process.env.GROQ_API_KEY) {
-    console.error('Error: GROQ_API_KEY environment variable is not defined.');
-    console.error('Please configure your .env file with your GROQ_API_KEY before running the console.');
-    process.exit(1);
-  }
+  loadConfigOrExit();
 
   const rl = readline.createInterface({ input, output });
   let exitMenu = false;
@@ -120,7 +121,11 @@ async function handleJobMatchingOption(rl) {
       console.log(`Saved successfully to: ${absoluteOutputPath}`);
     }
   } catch (err) {
-    console.error('Error during job matching calculation:', err.message);
+    if (err instanceof VectorStoreUnavailableError) {
+      console.error(`\n${err.message}`);
+    } else {
+      console.error('Error during job matching calculation:', err.message);
+    }
   }
 }
 

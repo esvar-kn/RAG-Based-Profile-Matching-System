@@ -103,13 +103,51 @@ npm run match -- --jd "./job_descriptions/senior_web_dev.txt" --exp 5 --skills "
 - `--top-k <number>`: Limit of top matching profiles returned (default: 10).
 - `--output <path>`: Write structured JSON results directly to a file.
 
+**Output streams:** results go to stdout as bare JSON; all progress and diagnostics go to
+stderr. This means `npm run match -- --jd ./jd.txt > matches.json` and
+`node job_matcher.js --jd ./jd.txt | jq '.top_matches[0]'` both work. Set `LOG_LEVEL=silent`
+to suppress diagnostics entirely, or `debug` for rate-limiter detail.
+
+**Exit codes:** `0` success, `1` runtime failure (bad config, ChromaDB unreachable),
+`2` invalid arguments.
+
+### Detecting degraded results
+
+When a Groq call cannot be completed even after retries, the engine falls back to
+keyword/semantic scoring rather than dropping the candidate. Those results are labelled so
+degradation is never silent:
+
+```jsonc
+{
+  "scoring_summary": { "total": 5, "llm_scored": 4, "fallback_scored": 1 },
+  "top_matches": [
+    { "candidate_name": "...", "match_score": 82, "scoring_mode": "llm" },
+    { "candidate_name": "...", "match_score": 61, "scoring_mode": "fallback" }
+  ]
+}
+```
+
+Check `scoring_summary.fallback_scored` before trusting scores in an automated pipeline.
+
 ---
 
 ## Running Test Suites
 
-We follow standard Node.js modular test architecture. Run all unit tests recursively using:
+Tests are split by what they require, so a fresh clone is green without any external setup.
+
+**Unit tests** — pure functions, no network, no API key:
 ```bash
 npm test
+```
+
+**Integration tests** — require a running ChromaDB server *and* a valid `GROQ_API_KEY`:
+```bash
+npm run test:integration
+```
+
+**Everything:**
+```bash
+npm run test:all
 ```
 
 ---
@@ -117,7 +155,7 @@ npm test
 ## Experimentation Notebook
 
 A Jupyter Notebook is included to document system queries, parameter tuning (such as chunk size vs retrieval precision), and latency benchmarking:
-- **Path:** [rag-experimentation.ipynb](file:///Users/esvarnatarajan/Desktop/Airtribe/Projects/RAG-Based-Profile-Matching/notebooks/rag-experimentation.ipynb)
+- **Path:** [rag-experimentation.ipynb](notebooks/rag-experimentation.ipynb)
 - Open it via Jupyter Lab / Jupyter Notebook in your Python environment.
 
 ---
@@ -128,8 +166,11 @@ When moving this pipeline to staging/production, configure the following:
 
 1. **Production Vector Database:**
    Update the `CHROMADB_PATH` in `.env` to point to a production-secured instance of ChromaDB (e.g., using AWS ECS, GCP Cloud Run, or a hosted service).
-2. **Groq API Tier Upgrade:**
-   Production workloads processing concurrent matches should upgrade from the free tier to a developer tier on Groq. If running on free tiers, ensure the engine's staggered queries (`150ms * index`) and exponential backoff wrappers are not disabled.
+2. **Groq Rate Limits:**
+   Groq calls are paced by a token-per-minute budget (`src/rateLimiter.js`) rather than a
+   fixed delay. Set `GROQ_TPM` to match your plan's actual allowance — the free tier's 6000
+   TPM default admits roughly two `topK=5` queries per minute, after which requests queue.
+   Under-declaring wastes throughput; over-declaring produces 429s and fallback scoring.
 3. **Model Weights Caching:**
    The embedding module downloads the BGE-small ONNX model weights on first run. In serverless/containerized deployments (e.g. AWS Lambda, Docker), preload these weights into the container image by calling `getEmbeddings` during the build phase to avoid cold start delays.
 4. **Environment Verification:**

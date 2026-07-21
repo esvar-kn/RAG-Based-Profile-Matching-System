@@ -1,3 +1,4 @@
+import { log } from './logger.js';
 import fs from 'fs/promises';
 import path from 'path';
 import pdfParse from 'pdf-parse';
@@ -27,7 +28,7 @@ export async function parseDocument(filePath) {
       throw new Error(`Unsupported file type: ${ext}`);
     }
   } catch (error) {
-    console.error(`Error parsing document at ${filePath}:`, error.message);
+    log.error(`Error parsing document at ${filePath}:`, error.message);
     throw error;
   }
 }
